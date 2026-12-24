@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RESSELL1RO - Sneaker Run</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#080808;color:#f4d477;
+ font-family:Arial,sans-serif;text-align:center;
+}
+header{padding:20px 10px 12px}
+h1{margin:0;font-size:30px;letter-spacing:4px}
+header p{color:#bba66b;font-size:12px;letter-spacing:3px}
+main{max-width:900px;margin:auto;padding:12px}
+.stats{display:flex;justify-content:center;gap:12px;margin:12px}
+.stat{background:#191714;border:1px solid #80652b;border-radius:10px;padding:12px 20px}
+.stat b{display:block;color:white;font-size:22px;margin-top:5px}
+canvas{
+ width:100%;height:auto;display:block;
+ border:2px solid #a98535;border-radius:14px;
+ background:#0b0a09;touch-action:manipulation;
+}
+button{
+ background:linear-gradient(135deg,#f8df91,#b78a2c);
+ color:#17120a;border:0;border-radius:10px;
+ padding:14px 28px;font-size:16px;font-weight:bold;
+ margin:14px 5px;cursor:pointer;
+}
+.info{color:#c7b98e;font-size:13px;line-height:1.6}
+.panel{
+ background:#171512;border:1px solid #665125;
+ padding:15px;border-radius:12px;margin-top:15px;
+}
+.gold{color:#f4d477}
+</style>
+</head>
+<body>
+<header>
+<h1>RESSELL1RO</h1>
+<p>SNEAKER RUN • GOLD EDITION</p>
+</header>
+<main>
+<div class="stats">
+ <div class="stat">SCOR<b id="score">0</b></div>
+ <div class="stat">RECORD<b id="best">0</b></div>
+</div>
+
+<canvas id="game" width="800" height="360"></canvas>
+
+<button id="start">START JOC</button>
+<p class="info">Apasă SPACE, săgeata SUS sau atinge ecranul pentru a sări.</p>
+
+<div class="panel">
+<h3 class="gold">🏆 RECORDUL TĂU</h3>
+<p id="message">Pregătit să devii campionul RESSELL1RO?</p>
+<p class="info">Colete • Sneakers • Streetwear • Accesorii</p>
+</div>
+<div class="panel">
+<h3 class="gold">CLASAMENT DEMO</h3>
+<p id="ranking">🥇 Tu — 0 puncte</p>
+<p class="info">Această versiune salvează recordul doar pe dispozitivul tău. Pentru un clasament comun online vom conecta ulterior o bază de date.</p>
+</div>
+</main>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+const scoreText=document.getElementById("score");
+const bestText=document.getElementById("best");
+const message=document.getElementById("message");
+const ranking=document.getElementById("ranking");
+const startButton=document.getElementById("start");
+
+let best=Number(localStorage.getItem("ressell1roBest")||0);
+bestText.textContent=best;
+
+let player={x:100,y:270,vy:0,jumping:false};
+let obstacles=[];
+let score=0,frame=0,speed=6;
+let running=false,gameOver=false;
+
+const ground=310;
+const obstacleTypes=["👕","👟","🎧","🧢","📦","👜","🧥","🕶️"];
+
+function drawBackground(){
+ ctx.fillStyle="#0b0a08";
+ ctx.fillRect(0,0,800,360);
+
+ // Colete si articole in fundal
+ for(let i=0;i<12;i++){
+  let x=(i*100-frame*0.25)%900;
+  if(x<0)x+=900;
+  ctx.globalAlpha=.22;
+  ctx.font="35px Arial";
+  ctx.fillText(["📦","👕","🎧","🧢","👟","👜"][i%6],x,75+(i%3)*55);
+ }
+ ctx.globalAlpha=1;
+
+ // Sol
+ ctx.strokeStyle="#b18b3e";
+ ctx.lineWidth=3;
+ ctx.beginPath();
+ ctx.moveTo(0,ground);
+ ctx.lineTo(800,ground);
+ ctx.stroke();
+
+ for(let i=0;i<25;i++){
+  let x=(i*45-frame*speed*.6)%820;
+  if(x<0)x+=820;
+  ctx.fillStyle="#80652d";
+  ctx.fillRect(x,ground+14,20,2);
+ }
+}
+
+function drawSneaker(){
+ ctx.save();
+ ctx.translate(player.x,player.y);
+ ctx.shadowColor="#f4ce58";
+ ctx.shadowBlur=18;
+
+ // Silueta adidas auriu, fara logo
+ ctx.fillStyle="#d8ad3d";
+ ctx.beginPath();
+ ctx.moveTo(5,30);
+ ctx.quadraticCurveTo(16,26,28,8);
+ ctx.quadraticCurveTo(38,-3,47,13);
+ ctx.lineTo(60,25);
+ ctx.lineTo(72,29);
+ ctx.quadraticCurveTo(82,38,70,43);
+ ctx.lineTo(12,43);
+ ctx.quadraticCurveTo(0,41,5,30);
+ ctx.fill();
+
+ ctx.shadowBlur=0;
+ ctx.fillStyle="#fff0b5";
+ ctx.fillRect(9,39,65,5);
+
+ ctx.strokeStyle="#fff0b5";
+ ctx.lineWidth=2;
+ ctx.beginPath();
+ ctx.moveTo(32,14);ctx.lineTo(47,27);
+ ctx.moveTo(27,20);ctx.lineTo(43,31);
+ ctx.moveTo(23,25);ctx.lineTo(39,34);
+ ctx.stroke();
+
+ ctx.restore();
+}
+
+function drawObstacles(){
+ obstacles.forEach(o=>{
+  ctx.font="43px Arial";
+  ctx.textAlign="center";
+  ctx.fillText(o.type,o.x,ground-5);
+ });
+}
+
+function jump(){
+ if(!running)return;
+ if(!player.jumping){
+  player.vy=-14;
+  player.jumping=true;
+ }
+}
+
+function newGame(){
+ score=0;frame=0;speed=6;
+ obstacles=[];
+ player.y=270;player.vy=0;player.jumping=false;
+ running=true;gameOver=false;
+ scoreText.textContent="0";
+ message.textContent="Sari peste obstacole!";
+ startButton.textContent="RESTART";
+}
+
+function finishGame(){
+ running=false;gameOver=true;
+ let finalScore=Math.floor(score);
+ if(finalScore>best){
+  best=finalScore;
+  localStorage.setItem("ressell1roBest",best);
+  bestText.textContent=best;
+ }
+ message.textContent="GAME OVER! Scorul tau: "+finalScore;
+ ranking.textContent="🥇 Tu — "+best+" puncte";
+ startButton.textContent="JOACA DIN NOU";
+}
+
+function update(){
+ if(!running)return;
+
+ frame++;
+ score+=0.12;
+ speed=6+Math.min(5,score/35);
+ scoreText.textContent=Math.floor(score);
+
+ player.vy+=0.65;
+ player.y+=player.vy;
+
+ if(player.y>=270){
+  player.y=270;
+  player.vy=0;
+  player.jumping=false;
+ }
+
+ if(frame%Math.max(48,Math.floor(90-score/3))===0){
+  obstacles.push({
+   x:820,
+   type:obstacleTypes[Math.floor(Math.random()*obstacleTypes.length)]
+  });
+ }
+
+ obstacles.forEach(o=>o.x-=speed);
+ obstacles=obstacles.filter(o=>o.x>-60);
+
+ for(const o of obstacles){
+  if(player.x+65>o.x+8 &&
+     player.x+12<o.x+40 &&
+     player.y+40>ground-42){
+    finishGame();
+    break;
+  }
+ }
+}
+
+function draw(){
+ drawBackground();
+ drawObstacles();
+ drawSneaker();
+
+ ctx.fillStyle="#d7b85d";
+ ctx.font="13px Arial";
+ ctx.textAlign="left";
+ ctx.fillText("RESSELL1RO • RUN YOUR STYLE",18,345);
+}
+
+function loop(){
+ update();
+ draw();
+ requestAnimationFrame(loop);
+}
+
+startButton.addEventListener("click",newGame);
+canvas.addEventListener("pointerdown",jump);
+
+window.addEventListener("keydown",e=>{
+ if(e.code==="Space"||e.code==="ArrowUp"){
+  e.preventDefault();
+  jump();
+ }
+});
+
+ranking.textContent="🥇 Tu — "+best+" puncte";
+draw();
+loop();
+</script>
+</body>
+</html>
