@@ -1,0 +1,1043 @@
+
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>RESSELL1RO | Luxury City</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;overflow:hidden;background:#050914;color:white;
+  font-family:Arial,Helvetica,sans-serif;touch-action:none
+}
+canvas{display:block}
+#hud{
+  position:fixed;top:15px;left:15px;right:15px;
+  display:flex;justify-content:space-between;gap:10px;
+  pointer-events:none;z-index:5
+}
+.panel{
+  background:rgba(5,12,25,.78);border:1px solid rgba(255,200,80,.35);
+  border-radius:14px;padding:10px 15px;backdrop-filter:blur(10px);
+  box-shadow:0 0 20px #0008
+}
+.stat{font-size:12px;color:#aab8ca}
+.value{font-size:21px;font-weight:bold;color:#ffd36b;margin-top:3px}
+#brand{
+  position:fixed;top:105px;left:50%;transform:translateX(-50%);
+  color:#e7bd65;font-size:12px;letter-spacing:5px;opacity:.7;
+  pointer-events:none
+}
+#overlay{
+  position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,#030815bb,#030815dd);
+  z-index:10;padding:20px
+}
+#menu{
+  width:min(430px,100%);text-align:center;padding:30px 24px;
+  background:rgba(7,15,30,.94);border:1px solid #d5a94c66;
+  border-radius:24px;box-shadow:0 0 60px #000
+}
+h1{font-size:35px;letter-spacing:3px;margin:0 0 8px;color:#f5cf77}
+.subtitle{color:#9eafc5;font-size:13px;margin-bottom:24px}
+button{
+  border:0;border-radius:12px;padding:13px 20px;font-weight:bold;
+  cursor:pointer;color:#101827;background:linear-gradient(135deg,#ffe39a,#c99436);
+  font-size:14px
+}
+button:active{transform:scale(.97)}
+#startBtn{width:100%;font-size:17px;padding:16px}
+#shopBtn{width:100%;margin-top:10px;background:#1a2a43;color:#f3d48b;border:1px solid #d4ae5c}
+#shop{
+  display:none;margin-top:15px;padding:12px;background:#0b172b;
+  border-radius:14px;border:1px solid #ffffff20
+}
+.skin{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px;border-bottom:1px solid #ffffff15;font-size:13px
+}
+.skin:last-child{border:0}
+.skin button{padding:8px 12px;font-size:12px}
+#hint{font-size:12px;color:#899bb2;line-height:1.7;margin-top:20px}
+#gameOver{display:none}
+#mobileControls{
+  position:fixed;bottom:22px;left:0;right:0;z-index:6;
+  display:flex;justify-content:space-between;padding:0 20px;
+  pointer-events:none
+}
+.controlGroup{display:flex;gap:9px}
+.mobileBtn{
+  width:58px;height:58px;border-radius:18px;
+  background:#101f36dd;color:#f5d17c;border:1px solid #d8b15d88;
+  font-size:22px;pointer-events:auto;touch-action:none
+}
+#soundBtn{
+  position:fixed;right:15px;top:88px;z-index:6;
+  background:#101f36dd;color:#f5d17c;border:1px solid #d8b15d88;
+  padding:9px 12px;border-radius:10px
+}
+@media(min-width:800px){
+  #mobileControls{opacity:.55}
+}
+</style>
+</head>
+
+<body>
+<div id="hud">
+  <div class="panel">
+    <div class="stat">DISTANȚĂ</div>
+    <div class="value" id="score">0 m</div>
+  </div>
+  <div class="panel">
+    <div class="stat">MONede</div>
+    <div class="value" id="coins">0</div>
+  </div>
+  <div class="panel">
+    <div class="stat">RECORD</div>
+    <div class="value" id="best">0 m</div>
+  </div>
+</div>
+
+<div id="brand">RESSELL1RO • LUXURY CITY</div>
+<button id="soundBtn">♫ SUNET</button>
+
+<div id="overlay">
+  <div id="menu">
+    <h1>RESSELL1RO</h1>
+    <div class="subtitle">LUXURY CITY RUNNER</div>
+
+    <div id="mainMenu">
+      <p style="color:#c4cede;font-size:14px;line-height:1.6">
+        Aleargă prin oraș, evită obstacolele și colectează monede.
+        Cât de departe poți ajunge?
+      </p>
+      <button id="startBtn">START GAME</button>
+      <button id="shopBtn">MAGAZIN SKIN-URI</button>
+      <div id="shop"></div>
+      <div id="hint">
+        ← → Schimbă banda<br>
+        ↑ Sare &nbsp; • &nbsp; ↓ Alunecă<br>
+        Pe mobil: folosește butoanele de jos
+      </div>
+    </div>
+
+    <div id="gameOver">
+      <h2 style="color:#ffd477;font-size:28px">GAME OVER</h2>
+      <p id="finalScore" style="color:#cbd6e5"></p>
+      <button id="restartBtn" style="width:100%">JOACĂ DIN NOU</button>
+      <button id="backBtn" style="width:100%;margin-top:10px;background:#1a2a43;color:#f5d48a">MENIU</button>
+    </div>
+  </div>
+</div>
+
+<div id="mobileControls">
+  <div class="controlGroup">
+    <button class="mobileBtn" id="leftBtn">←</button>
+    <button class="mobileBtn" id="rightBtn">→</button>
+  </div>
+  <div class="controlGroup">
+    <button class="mobileBtn" id="slideBtn">↓</button>
+    <button class="mobileBtn" id="jumpBtn">↑</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+/* -------------------- CONFIG -------------------- */
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x07101f);
+scene.fog = new THREE.Fog(0x07101f, 35, 155);
+
+const camera = new THREE.PerspectiveCamera(
+  62, window.innerWidth/window.innerHeight, 0.1, 250
+);
+camera.position.set(0,5.1,10.5);
+camera.lookAt(0,1.2,-5);
+
+const renderer = new THREE.WebGLRenderer({
+  antialias:true,
+  powerPreference:"high-performance"
+});
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.7));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+document.body.appendChild(renderer.domElement);
+
+const clock = new THREE.Clock();
+
+const lanes = [-2.15,0,2.15];
+let currentLane = 1;
+let running = false;
+let gameSpeed = 19;
+let distance = 0;
+let coins = 0;
+let spawnTimer = 0;
+let obstacleTimer = 0;
+let jumpVelocity = 0;
+let jumping = false;
+let sliding = false;
+let slideTimer = 0;
+let soundOn = true;
+
+let best = Number(localStorage.getItem("ressell_best") || 0);
+let wallet = Number(localStorage.getItem("ressell_wallet") || 0);
+let selectedSkin = localStorage.getItem("ressell_skin") || "gold";
+
+const scoreEl = document.getElementById("score");
+const coinsEl = document.getElementById("coins");
+const bestEl = document.getElementById("best");
+
+bestEl.textContent = best + " m";
+
+/* -------------------- LIGHTING -------------------- */
+
+scene.add(new THREE.HemisphereLight(0x9ebdff,0x15101c,2.0));
+
+const sun = new THREE.DirectionalLight(0xffe0a1,3.2);
+sun.position.set(-7,15,8);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024,1024);
+sun.shadow.camera.left=-18;
+sun.shadow.camera.right=18;
+sun.shadow.camera.top=18;
+sun.shadow.camera.bottom=-18;
+scene.add(sun);
+
+const blueLight = new THREE.PointLight(0x247bff,35,45);
+blueLight.position.set(5,5,-12);
+scene.add(blueLight);
+
+const goldLight = new THREE.PointLight(0xffb94d,25,35);
+goldLight.position.set(-6,4,-22);
+scene.add(goldLight);
+
+/* -------------------- MATERIALS -------------------- */
+
+const mat = (color,roughness=.65,metalness=0) =>
+  new THREE.MeshStandardMaterial({color,roughness,metalness});
+
+const roadMat = mat(0x151d2b,.9);
+const laneMat = new THREE.MeshStandardMaterial({
+  color:0xd9b86c,emissive:0x5d4218,emissiveIntensity:.35
+});
+
+const goldMat = new THREE.MeshStandardMaterial({
+  color:0xd9a844,metalness:.8,roughness:.25
+});
+
+/* -------------------- FLOOR AND ROAD -------------------- */
+
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(200,220),
+  mat(0x080e19)
+);
+floor.rotation.x=-Math.PI/2;
+floor.position.set(0,-.16,-70);
+floor.receiveShadow=true;
+scene.add(floor);
+
+const road = new THREE.Mesh(
+  new THREE.PlaneGeometry(7.5,220),roadMat
+);
+road.rotation.x=-Math.PI/2;
+road.position.set(0,-.08,-70);
+road.receiveShadow=true;
+scene.add(road);
+
+const sideWalks=[];
+for(const x of [-4.25,4.25]){
+  const side=new THREE.Mesh(
+    new THREE.BoxGeometry(1.2,.25,220),
+    mat(0x252c39)
+  );
+  side.position.set(x,-.02,-70);
+  side.receiveShadow=true;
+  scene.add(side);
+}
+
+const laneMarkers=[];
+for(let z=-150;z<15;z+=8){
+  for(const x of [-1.075,1.075]){
+    const line=new THREE.Mesh(
+      new THREE.BoxGeometry(.035,.025,3.5),laneMat
+    );
+    line.position.set(x,-.045,z);
+    scene.add(line);
+    laneMarkers.push(line);
+  }
+}
+
+/* -------------------- CITY BUILDINGS -------------------- */
+
+const buildings=[];
+const buildingMaterials=[
+  mat(0x18263a,.85,.15),
+  mat(0x202c40,.8,.2),
+  mat(0x111d30,.85,.1),
+  mat(0x293449,.8,.15)
+];
+
+function createBuilding(x,z,side){
+  const width=3+Math.random()*3;
+  const height=7+Math.random()*19;
+  const depth=5+Math.random()*7;
+
+  const group=new THREE.Group();
+  group.position.set(x,0,z);
+
+  const body=new THREE.Mesh(
+    new THREE.BoxGeometry(width,height,depth),
+    buildingMaterials[Math.floor(Math.random()*buildingMaterials.length)]
+  );
+  body.position.y=height/2;
+  body.castShadow=true;
+  body.receiveShadow=true;
+  group.add(body);
+
+  const windowMat=new THREE.MeshStandardMaterial({
+    color:0x8dbdff,
+    emissive:0x245d9b,
+    emissiveIntensity:.65,
+    roughness:.25
+  });
+
+  const rows=Math.floor(height/1.5);
+  const cols=Math.floor(width/0.8);
+
+  for(let r=1;r<rows;r++){
+    for(let c=0;c<cols;c++){
+      const windowMesh=new THREE.Mesh(
+        new THREE.BoxGeometry(.32,.55,.035),windowMat
+      );
+      windowMesh.position.set(
+        -width/2+.5+c*.8,
+        r*1.35,
+        side<0?depth/2+.02:-depth/2-.02
+      );
+      group.add(windowMesh);
+    }
+  }
+
+  const roof=new THREE.Mesh(
+    new THREE.BoxGeometry(width+.2,.25,depth+.2),goldMat
+  );
+  roof.position.y=height+.12;
+  group.add(roof);
+
+  scene.add(group);
+  buildings.push(group);
+}
+
+for(let i=0;i<18;i++){
+  const z=-i*11-10;
+  createBuilding(-7.3,z,-1);
+  createBuilding(7.3,z,1);
+}
+
+/* -------------------- CURVED SNEAKER MODEL -------------------- */
+
+function makeSneaker(color){
+  const shoe=new THREE.Group();
+
+  const upperMat=new THREE.MeshStandardMaterial({
+    color,
+    roughness:.43,
+    metalness:.04
+  });
+  const soleMat=new THREE.MeshStandardMaterial({
+    color:0xf0eee8,roughness:.72
+  });
+  const darkMat=mat(0x20232b,.65);
+  const stripeMat=new THREE.MeshStandardMaterial({
+    color:0xf7f4ec,roughness:.38
+  });
+
+  // Formă eliptică pentru talpă și partea superioară.
+  function loft(length,width,height,y,material,offsetZ=0){
+    const geometry=new THREE.BufferGeometry();
+    const vertices=[];
+    const indices=[];
+    const rings=18;
+    const segments=32;
+
+    for(let i=0;i<=rings;i++){
+      const t=i/rings;
+      const z=(t-.5)*length;
+      const taper=Math.sin(Math.PI*(.08+t*.84));
+      const w=width*(.58+.42*taper);
+      const h=height*(.72+.28*taper);
+
+      for(let j=0;j<=segments;j++){
+        const a=j/segments*Math.PI*2;
+        const x=Math.cos(a)*w;
+        const yy=Math.sin(a)*h;
+        vertices.push(x,y+yy,z+offsetZ);
+      }
+    }
+
+    for(let i=0;i<rings;i++){
+      for(let j=0;j<segments;j++){
+        const a=i*(segments+1)+j;
+        const b=a+segments+1;
+        indices.push(a,b,a+1,b,b+1,a+1);
+      }
+    }
+
+    geometry.setAttribute(
+      "position",new THREE.Float32BufferAttribute(vertices,3)
+    );
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+
+    const mesh=new THREE.Mesh(geometry,material);
+    mesh.castShadow=true;
+    mesh.receiveShadow=true;
+    shoe.add(mesh);
+    return mesh;
+  }
+
+  // Talpă groasă, stratificată.
+  loft(2.75,.72,.22,.28,soleMat);
+  loft(2.65,.69,.12,.43,darkMat);
+  loft(2.48,.65,.27,.61,upperMat);
+
+  // Vârf rotunjit.
+  const toe=new THREE.Mesh(
+    new THREE.SphereGeometry(1,32,20),upperMat
+  );
+  toe.scale.set(.67,.34,.76);
+  toe.position.set(0,.82,1.0);
+  toe.castShadow=true;
+  shoe.add(toe);
+
+  // Călcâi și guler.
+  const heel=new THREE.Mesh(
+    new THREE.SphereGeometry(1,28,18),upperMat
+  );
+  heel.scale.set(.58,.42,.55);
+  heel.position.set(0,.83,-.93);
+  heel.castShadow=true;
+  shoe.add(heel);
+
+  const collar=new THREE.Mesh(
+    new THREE.TorusGeometry(.38,.09,12,36),
+    darkMat
+  );
+  collar.rotation.x=Math.PI/2;
+  collar.scale.set(1,1.45,1);
+  collar.position.set(0,1.02,-.48);
+  shoe.add(collar);
+
+  // Limbă.
+  const tongue=new THREE.Mesh(
+    new THREE.BoxGeometry(.55,.16,.9),
+    upperMat
+  );
+  tongue.position.set(0,1.02,.05);
+  tongue.rotation.x=-.18;
+  tongue.castShadow=true;
+  shoe.add(tongue);
+
+  // Cele trei dungi laterale, curbate.
+  for(let i=0;i<3;i++){
+    const z=-.45+i*.43;
+    const points=[
+      new THREE.Vector3(.53,.87,z-.18),
+      new THREE.Vector3(.68,.92,z-.05),
+      new THREE.Vector3(.7,.91,z+.14),
+      new THREE.Vector3(.52,.84,z+.34)
+    ];
+    const curve=new THREE.CatmullRomCurve3(points);
+    const stripe=new THREE.Mesh(
+      new THREE.TubeGeometry(curve,24,.055,10,false),
+      stripeMat
+    );
+    shoe.add(stripe);
+  }
+
+  // Șireturi.
+  for(let i=0;i<5;i++){
+    const z=.42-i*.19;
+    const lace=new THREE.Mesh(
+      new THREE.CylinderGeometry(.025,.025,.52,8),
+      stripeMat
+    );
+    lace.rotation.z=Math.PI/2;
+    lace.rotation.x=.1;
+    lace.position.set(0,1.14,z);
+    shoe.add(lace);
+  }
+
+  // Detalii cusături laterale.
+  const seamMat=mat(0xe4d9c6,.85);
+  for(let i=0;i<5;i++){
+    const seam=new THREE.Mesh(
+      new THREE.TorusGeometry(.22,.012,5,24,Math.PI),
+      seamMat
+    );
+    seam.position.set(.56,.76,.5-i*.22);
+    seam.rotation.y=Math.PI/2;
+    shoe.add(seam);
+  }
+
+  // Emblemă decorativă pe limbă.
+  const logo=new THREE.Mesh(
+    new THREE.CircleGeometry(.13,24),goldMat
+  );
+  logo.position.set(0,1.13,.28);
+  logo.rotation.x=-Math.PI/2;
+  shoe.add(logo);
+
+  shoe.rotation.y=-.12;
+  shoe.scale.set(.82,.82,.82);
+  return shoe;
+}
+
+const skins={
+  gold:0xd0a14d,
+  white:0xe9e9e9,
+  red:0xb92732,
+  blue:0x2868c8,
+  black:0x252a35
+};
+
+const player=makeSneaker(skins[selectedSkin]||skins.gold);
+player.position.set(0,.1,3);
+scene.add(player);
+
+/* -------------------- ROUNDED OBSTACLES -------------------- */
+
+function roundedBox(width,height,depth,radius,material){
+  const shape=new THREE.Shape();
+  const x=-width/2,y=-height/2;
+  const r=Math.min(radius,width/2,height/2);
+
+  shape.moveTo(x+r,y);
+  shape.lineTo(x+width-r,y);
+  shape.quadraticCurveTo(x+width,y,x+width,y+r);
+  shape.lineTo(x+width,y+height-r);
+  shape.quadraticCurveTo(x+width,y+height,x+width-r,y+height);
+  shape.lineTo(x+r,y+height);
+  shape.quadraticCurveTo(x,y+height,x,y+height-r);
+  shape.lineTo(x,y+r);
+  shape.quadraticCurveTo(x,y,x+r,y);
+
+  const geometry=new THREE.ExtrudeGeometry(shape,{
+    depth:depth-2*r,
+    bevelEnabled:true,
+    bevelSegments:3,
+    steps:1,
+    bevelSize:r*.45,
+    bevelThickness:r*.45,
+    curveSegments:8
+  });
+
+  geometry.center();
+  const mesh=new THREE.Mesh(geometry,material);
+  mesh.castShadow=true;
+  mesh.receiveShadow=true;
+  return mesh;
+}
+
+const obstacles=[];
+const collectibles=[];
+
+function createObstacle(){
+  const lane=Math.floor(Math.random()*3);
+  const type=Math.random();
+
+  const group=new THREE.Group();
+  let obstacleType;
+
+  if(type<.42){
+    obstacleType="block";
+    const block=roundedBox(
+      1.35,1.35,.8,.16,
+      new THREE.MeshStandardMaterial({
+        color:0xe34c38,roughness:.48,metalness:.12
+      })
+    );
+    block.position.y=.68;
+    group.add(block);
+
+    const stripe=roundedBox(
+      1.38,.13,.83,.05,goldMat
+    );
+    stripe.position.y=1.05;
+    group.add(stripe);
+
+  }else if(type<.72){
+    obstacleType="barrier";
+    const beam=roundedBox(
+      1.8,.28,.35,.12,
+      mat(0xe9b84e,.4,.25)
+    );
+    beam.position.y=1.2;
+    group.add(beam);
+
+    for(const x of [-.68,.68]){
+      const leg=new THREE.Mesh(
+        new THREE.CylinderGeometry(.09,.13,.9,12),
+        mat(0x343b48)
+      );
+      leg.position.set(x,.45,0);
+      group.add(leg);
+    }
+
+  }else{
+    obstacleType="low";
+    const box=roundedBox(
+      1.45,.65,.85,.16,
+      mat(0x3a78b8,.45,.2)
+    );
+    box.position.y=.33;
+    group.add(box);
+
+    const light=new THREE.Mesh(
+      new THREE.BoxGeometry(.8,.08,.04),
+      new THREE.MeshStandardMaterial({
+        color:0x8be8ff,emissive:0x1688ff,emissiveIntensity:2
+      })
+    );
+    light.position.set(0,.4,.45);
+    group.add(light);
+  }
+
+  group.position.set(lanes[lane],0,-85);
+  scene.add(group);
+  obstacles.push({mesh:group,lane,type:obstacleType});
+}
+
+function createCoinLine(){
+  const lane=Math.floor(Math.random()*3);
+  const count=4+Math.floor(Math.random()*3);
+
+  for(let i=0;i<count;i++){
+    const coin=new THREE.Mesh(
+      new THREE.TorusGeometry(.28,.09,12,24),
+      new THREE.MeshStandardMaterial({
+        color:0xffd15b,metalness:.85,roughness:.2,
+        emissive:0x8a5100,emissiveIntensity:.35
+      })
+    );
+    coin.position.set(lanes[lane],1.2,-82-i*1.6);
+    coin.rotation.y=Math.PI/2;
+    coin.castShadow=true;
+    scene.add(coin);
+    collectibles.push(coin);
+  }
+}
+
+/* -------------------- PARTICLES -------------------- */
+
+function coinEffect(position){
+  const geometry=new THREE.SphereGeometry(.055,8,8);
+  const material=new THREE.MeshBasicMaterial({color:0xffd46b});
+
+  for(let i=0;i<7;i++){
+    const particle=new THREE.Mesh(geometry,material);
+    particle.position.copy(position);
+    scene.add(particle);
+
+    const velocity=new THREE.Vector3(
+      (Math.random()-.5)*3,
+      Math.random()*3,
+      (Math.random()-.5)*3
+    );
+
+    let life=.5;
+    const animate=()=>{
+      if(life<=0){
+        scene.remove(particle);
+        geometry.dispose();
+        return;
+      }
+      const dt=.016;
+      particle.position.addScaledVector(velocity,dt);
+      velocity.y-=5*dt;
+      life-=dt;
+      requestAnimationFrame(animate);
+    };
+    animate();
+  }
+}
+
+/* -------------------- GAME ACTIONS -------------------- */
+
+function moveLane(direction){
+  if(!running)return;
+  currentLane=Math.max(0,Math.min(2,currentLane+direction));
+}
+
+function jump(){
+  if(!running||jumping||sliding)return;
+  jumping=true;
+  jumpVelocity=8.5;
+}
+
+function slide(){
+  if(!running||jumping||sliding)return;
+  sliding=true;
+  slideTimer=.75;
+}
+
+function startGame(){
+  distance=0;
+  coins=0;
+  gameSpeed=19;
+  spawnTimer=0;
+  obstacleTimer=0;
+  currentLane=1;
+  jumping=false;
+  sliding=false;
+  jumpVelocity=0;
+
+  obstacles.forEach(o=>scene.remove(o.mesh));
+  collectibles.forEach(c=>scene.remove(c));
+  obstacles.length=0;
+  collectibles.length=0;
+
+  player.position.set(0,.1,3);
+  player.rotation.set(0,0,0);
+
+  running=true;
+  document.getElementById("overlay").style.display="none";
+  document.getElementById("gameOver").style.display="none";
+  clock.getDelta();
+}
+
+function endGame(){
+  if(!running)return;
+  running=false;
+
+  const finalDistance=Math.floor(distance);
+  if(finalDistance>best){
+    best=finalDistance;
+    localStorage.setItem("ressell_best",best);
+  }
+
+  wallet+=coins;
+  localStorage.setItem("ressell_wallet",wallet);
+  bestEl.textContent=best+" m";
+
+  document.getElementById("finalScore").textContent=
+    "Ai parcurs "+finalDistance+" metri și ai strâns "+coins+" monede.";
+
+  document.getElementById("mainMenu").style.display="none";
+  document.getElementById("gameOver").style.display="block";
+  document.getElementById("overlay").style.display="flex";
+}
+
+/* -------------------- COLLISION -------------------- */
+
+function checkCollisions(){
+  const playerX=lanes[currentLane];
+  const playerZ=3;
+
+  for(let i=obstacles.length-1;i>=0;i--){
+    const o=obstacles[i];
+    const p=o.mesh.position;
+
+    if(Math.abs(p.z-playerZ)<1.05 && Math.abs(p.x-playerX)<.85){
+      let safe=false;
+
+      if(o.type==="barrier" && sliding) safe=true;
+      if(o.type==="low" && jumping) safe=true;
+
+      if(!safe){
+        endGame();
+        return;
+      }
+    }
+  }
+
+  for(let i=collectibles.length-1;i>=0;i--){
+    const c=collectibles[i];
+    if(Math.abs(c.position.z-playerZ)<1.1 &&
+       Math.abs(c.position.x-playerX)<.8){
+      coinEffect(c.position);
+      scene.remove(c);
+      collectibles.splice(i,1);
+      coins++;
+      coinsEl.textContent=coins;
+    }
+  }
+}
+
+/* -------------------- UPDATE -------------------- */
+
+function update(dt){
+  if(!running)return;
+
+  distance+=gameSpeed*dt*.55;
+  gameSpeed=Math.min(34,19+distance*.012);
+
+  scoreEl.textContent=Math.floor(distance)+" m";
+  coinsEl.textContent=coins;
+
+  // Mișcare lină între benzi.
+  const targetX=lanes[currentLane];
+  player.position.x=THREE.MathUtils.damp(
+    player.position.x,targetX,12,dt
+  );
+
+  // Săritură.
+  if(jumping){
+    player.position.y+=jumpVelocity*dt;
+    jumpVelocity-=20*dt;
+
+    if(player.position.y<=.1){
+      player.position.y=.1;
+      jumping=false;
+      jumpVelocity=0;
+    }
+  }
+
+  // Alunecare.
+  if(sliding){
+    slideTimer-=dt;
+    player.scale.y=THREE.MathUtils.damp(player.scale.y,.48,18,dt);
+    if(slideTimer<=0){
+      sliding=false;
+    }
+  }else{
+    player.scale.y=THREE.MathUtils.damp(player.scale.y,.82,14,dt);
+  }
+
+  // Animația pantofului.
+  player.rotation.z=THREE.MathUtils.damp(
+    player.rotation.z,
+    Math.sin(distance*.45)*.045,5,dt
+  );
+  player.rotation.x=jumping?-.12:0;
+
+  // Obstacole.
+  obstacleTimer-=dt;
+  if(obstacleTimer<=0){
+    createObstacle();
+    obstacleTimer=Math.max(.72,1.25-(gameSpeed-19)*.025);
+  }
+
+  // Monede.
+  spawnTimer-=dt;
+  if(spawnTimer<=0){
+    createCoinLine();
+    spawnTimer=2.3+Math.random()*1.3;
+  }
+
+  for(let i=obstacles.length-1;i>=0;i--){
+    const o=obstacles[i];
+    o.mesh.position.z+=gameSpeed*dt;
+    if(o.mesh.position.z>12){
+      scene.remove(o.mesh);
+      obstacles.splice(i,1);
+    }
+  }
+
+  for(let i=collectibles.length-1;i>=0;i--){
+    const c=collectibles[i];
+    c.position.z+=gameSpeed*dt;
+    c.rotation.z+=dt*3;
+    c.rotation.y+=dt*2;
+
+    if(c.position.z>12){
+      scene.remove(c);
+      collectibles.splice(i,1);
+    }
+  }
+
+  // Marcaje de drum.
+  for(const line of laneMarkers){
+    line.position.z+=gameSpeed*dt;
+    if(line.position.z>12)line.position.z-=160;
+  }
+
+  // Orașul se deplasează în fundal.
+  for(const building of buildings){
+    building.position.z+=gameSpeed*dt*.45;
+    if(building.position.z>20){
+      building.position.z-=198;
+    }
+  }
+
+  // Cameră cu urmărire subtilă.
+  camera.position.x=THREE.MathUtils.damp(
+    camera.position.x,player.position.x*.16,2.5,dt
+  );
+  camera.lookAt(player.position.x*.12,1.15,-5);
+
+  checkCollisions();
+}
+
+/* -------------------- SHOP -------------------- */
+
+const shopItems=[
+  {id:"gold",name:"Gold Edition",price:0,color:0xd0a14d},
+  {id:"white",name:"Triple White",price:30,color:0xe9e9e9},
+  {id:"red",name:"Red Street",price:50,color:0xb92732},
+  {id:"blue",name:"Royal Blue",price:70,color:0x2868c8},
+  {id:"black",name:"Blackout",price:100,color:0x252a35}
+];
+
+function renderShop(){
+  const shop=document.getElementById("shop");
+  shop.innerHTML="";
+
+  const balance=document.createElement("p");
+  balance.style.color="#f2d17e";
+  balance.textContent="Monede disponibile: "+wallet;
+  shop.appendChild(balance);
+
+  shopItems.forEach(item=>{
+    const row=document.createElement("div");
+    row.className="skin";
+
+    const name=document.createElement("span");
+    name.textContent=item.name;
+
+    const button=document.createElement("button");
+
+    const owned=item.price===0 ||
+      localStorage.getItem("skin_"+item.id)==="1";
+
+    const selected=selectedSkin===item.id;
+
+    button.textContent=selected?"ECHIPAT":owned?"ECHIPEAZĂ":item.price+" MONede";
+    button.disabled=selected;
+
+    button.onclick=()=>{
+      if(!owned){
+        if(wallet<item.price){
+          alert("Nu ai suficiente monede!");
+          return;
+        }
+        wallet-=item.price;
+        localStorage.setItem("ressell_wallet",wallet);
+        localStorage.setItem("skin_"+item.id,"1");
+      }
+
+      selectedSkin=item.id;
+      localStorage.setItem("ressell_skin",item.id);
+
+      scene.remove(player);
+      const replacement=makeSneaker(item.color);
+      replacement.position.copy(player.position);
+      scene.add(replacement);
+
+      // Păstrează referința folosită de joc.
+      player.children.length=0;
+      player.add(...replacement.children);
+      player.scale.copy(replacement.scale);
+      player.rotation.copy(replacement.rotation);
+
+      renderShop();
+    };
+
+    row.appendChild(name);
+    row.appendChild(button);
+    shop.appendChild(row);
+  });
+}
+
+/* -------------------- INPUT -------------------- */
+
+window.addEventListener("keydown",e=>{
+  if(e.key==="ArrowLeft"||e.key==="a")moveLane(-1);
+  if(e.key==="ArrowRight"||e.key==="d")moveLane(1);
+  if(e.key==="ArrowUp"||e.key==="w"||e.key===" ")jump();
+  if(e.key==="ArrowDown"||e.key==="s")slide();
+});
+
+document.getElementById("leftBtn").addEventListener("pointerdown",e=>{
+  e.preventDefault();moveLane(-1);
+});
+document.getElementById("rightBtn").addEventListener("pointerdown",e=>{
+  e.preventDefault();moveLane(1);
+});
+document.getElementById("jumpBtn").addEventListener("pointerdown",e=>{
+  e.preventDefault();jump();
+});
+document.getElementById("slideBtn").addEventListener("pointerdown",e=>{
+  e.preventDefault();slide();
+});
+
+// Swipe pe ecran.
+let touchStartX=0,touchStartY=0;
+renderer.domElement.addEventListener("touchstart",e=>{
+  touchStartX=e.changedTouches[0].clientX;
+  touchStartY=e.changedTouches[0].clientY;
+},{passive:true});
+
+renderer.domElement.addEventListener("touchend",e=>{
+  const dx=e.changedTouches[0].clientX-touchStartX;
+  const dy=e.changedTouches[0].clientY-touchStartY;
+
+  if(Math.abs(dx)>Math.abs(dy)){
+    if(dx>35)moveLane(1);
+    if(dx< -35)moveLane(-1);
+  }else{
+    if(dy< -35)jump();
+    if(dy>35)slide();
+  }
+},{passive:true});
+
+/* -------------------- BUTTONS -------------------- */
+
+document.getElementById("startBtn").onclick=startGame;
+document.getElementById("restartBtn").onclick=startGame;
+
+document.getElementById("backBtn").onclick=()=>{
+  document.getElementById("gameOver").style.display="none";
+  document.getElementById("mainMenu").style.display="block";
+  document.getElementById("overlay").style.display="flex";
+};
+
+document.getElementById("shopBtn").onclick=()=>{
+  const shop=document.getElementById("shop");
+  shop.style.display=shop.style.display==="block"?"none":"block";
+  renderShop();
+};
+
+document.getElementById("soundBtn").onclick=()=>{
+  soundOn=!soundOn;
+  document.getElementById("soundBtn").textContent=
+    soundOn?"♫ SUNET":"♫ MUT";
+};
+
+/* -------------------- RESIZE -------------------- */
+
+window.addEventListener("resize",()=>{
+  camera.aspect=window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth,window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.7));
+});
+
+/* -------------------- MAIN LOOP -------------------- */
+
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),.04);
+
+  update(dt);
+
+  if(!running){
+    player.rotation.y+=dt*.35;
+    player.position.y=.1+Math.sin(performance.now()*.0015)*.045;
+  }
+
+  renderer.render(scene,camera);
+}
+
+animate();
+</script>
+</body>
+</html>
